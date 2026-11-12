@@ -1,13 +1,28 @@
-import logging
-from typing import Annotated
 
-from fastapi import APIRouter, Depends, HTTPException
+import logging
+
+from fastapi import (
+    APIRouter,
+    Depends,
+    HTTPException,
+)
 
 from app.core.config import get_settings
-from app.providers.base import LLMProviderError
-from app.providers.openrouter import OpenRouterProvider
-from app.schemas.agent import AgentChatRequest, AgentChatResponse
-from app.services.agent_service import AgentExecutionError, AgentService
+
+from app.providers.openrouter import (
+    LLMProviderError,
+    OpenRouterProvider,
+)
+
+from app.schemas.agent import (
+    AgentChatRequest,
+    AgentChatResponse,
+)
+
+from app.services.agent_service import (
+    AgentExecutionError,
+    AgentService,
+)
 
 
 logger = logging.getLogger(__name__)
@@ -18,27 +33,29 @@ router = APIRouter(
 )
 
 
-def get_agent_service() -> AgentService:
-    """Dependencia: construye el agente con el proveedor OpenRouter.
-
-    En las pruebas se reemplaza con app.dependency_overrides.
-    """
+def get_agent_service() -> AgentService: 
     settings = get_settings()
 
     provider = OpenRouterProvider(
-        api_key=settings.openrouter_api_key,
-        model=settings.openrouter_model,
-        base_url=settings.openrouter_base_url,
+        settings.openrouter_api_key,
+        settings.openrouter_model,
+        settings.openrouter_base_url,
     )
 
     return AgentService(provider)
 
 
-@router.post("/chat", response_model=AgentChatResponse)
+@router.post(
+    "/chat",
+    response_model=AgentChatResponse,
+)
 async def chat_agent(
     request: AgentChatRequest,
-    service: Annotated[AgentService, Depends(get_agent_service)],
+    service: AgentService = Depends(
+        get_agent_service
+    ),
 ) -> AgentChatResponse:
+
     try:
         result = await service.ask(
             question=request.question,
@@ -49,16 +66,26 @@ async def chat_agent(
             max_steps=request.max_steps,
         )
 
-    except (AgentExecutionError, LLMProviderError) as exc:
-        logger.warning("Fallo del agente: %s", exc)
+    except (
+        AgentExecutionError,
+        LLMProviderError,
+    ) as exc:
+
+        logger.warning(
+            "Fallo del agente: %s",
+            exc,
+        )
+
         raise HTTPException(
             status_code=502,
-            detail="No se pudo completar la ejecución del agente",
+            detail=(
+                "No se pudo completar "
+                "la ejecución del agente"
+            ),
         ) from exc
 
     return AgentChatResponse(
         answer=result.answer,
-        provider=service.provider.name,
-        model=service.provider.model,
+        model=get_settings().openrouter_model,
         tools_used=result.tools_used,
     )

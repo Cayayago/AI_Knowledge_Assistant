@@ -1,10 +1,3 @@
-"""Demostración de AsyncIO: ejecución secuencial vs. concurrente.
-
-Simula tres llamadas de E/S (LLM, base vectorial, API de metadatos)
-con asyncio.sleep. No requiere la API en ejecución:
-    python scripts/asyncio_demo.py
-"""
-
 import asyncio
 import time
 

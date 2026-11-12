@@ -1,9 +1,15 @@
+
 import json
+
 from dataclasses import dataclass
 from typing import Any
 
 from app.providers.base import ToolCallingProvider
-from app.tools.registry import execute_tool, tool_definitions
+
+from app.tools.registry import (
+    execute_tool,
+    tool_definitions,
+)
 
 
 SYSTEM_PROMPT = (
@@ -29,12 +35,14 @@ class AgentResult:
 
 
 class AgentService:
-    """Bucle del agente: LLM -> herramientas -> LLM ... -> respuesta final."""
 
-    def __init__(self, provider: ToolCallingProvider):
-        self.provider = provider
+    def __init__(
+        self,
+        provider: ToolCallingProvider, 
+    ):
+        self.provider = provider 
 
-    async def ask(
+    async def ask( 
         self,
         question: str,
         *,
@@ -42,58 +50,79 @@ class AgentService:
         top_p: float = 1.0,
         max_tokens: int = 300,
         confirm_actions: bool = False,
-        max_steps: int = 3,
+        max_steps: int = 3
     ) -> AgentResult:
 
         messages: list[dict[str, Any]] = [
-            {"role": "system", "content": SYSTEM_PROMPT},
-            {"role": "user", "content": question},
+            {
+                "role": "system",
+                "content": SYSTEM_PROMPT,
+            },
+            {
+                "role": "user",
+                "content": question,
+            },
         ]
 
         used: list[str] = []
 
         for _ in range(max_steps):
 
-            response = await self.provider.complete_with_tools(
-                messages=messages,
-                tools=tool_definitions(),
-                temperature=temperature,
-                top_p=top_p,
-                max_tokens=max_tokens,
+            response = (
+                await self.provider.complete_with_tools(
+                    messages=messages,
+                    tools=tool_definitions(),
+                    temperature=temperature,
+                    top_p=top_p,
+                    max_tokens=max_tokens,
+                )
             )
 
             calls = response.get("tool_calls") or []
 
             if not isinstance(calls, list):
-                raise AgentExecutionError("Lista de herramientas inválida")
+                raise AgentExecutionError(
+                    "Lista de herramientas inválida"
+                )
 
             if calls:
-                # 1) Se guarda el turno del asistente que pidió herramientas.
+
                 messages.append({
                     "role": "assistant",
                     "content": response.get("content"),
                     "tool_calls": calls,
                 })
 
-                # 2) Se ejecuta cada herramienta y se devuelve su resultado.
                 for call in calls:
 
                     if (
                         not isinstance(call, dict)
-                        or not isinstance(call.get("id"), str)
+                        or not isinstance(
+                            call.get("id"), str
+                        )
                         or not call["id"]
                     ):
-                        raise AgentExecutionError("Tool call inválida")
+                        raise AgentExecutionError(
+                            "Tool call inválida"
+                        )
 
                     function = call.get("function")
 
-                    if not isinstance(function, dict):
-                        raise AgentExecutionError("Función inválida")
+                    if not isinstance(
+                        function, dict
+                    ):
+                        raise AgentExecutionError(
+                            "Función inválida"
+                        )
 
                     name = function.get("name")
+
                     args = function.get("arguments")
 
-                    if not isinstance(name, str) or not isinstance(args, str):
+                    if (
+                        not isinstance(name, str)
+                        or not isinstance(args, str)
+                    ):
                         raise AgentExecutionError(
                             "Argumentos de tool call inválidos"
                         )
@@ -109,19 +138,29 @@ class AgentService:
                     messages.append({
                         "role": "tool",
                         "tool_call_id": call["id"],
-                        "content": json.dumps(result, ensure_ascii=False),
+                        "content": json.dumps(
+                            result,
+                            ensure_ascii=False,
+                        ),
                     })
 
-                # 3) Otra ronda: el LLM lee los resultados.
                 continue
 
             content = response.get("content")
 
-            if not isinstance(content, str) or not content.strip():
+            if (
+                not isinstance(content, str)
+                or not content.strip()
+            ):
                 raise AgentExecutionError(
                     "El LLM no entregó respuesta final"
                 )
 
-            return AgentResult(answer=content.strip(), tools_used=used)
+            return AgentResult(
+                answer=content,
+                tools_used=used,
+            )
 
-        raise AgentExecutionError("Límite de rondas alcanzado")
+        raise AgentExecutionError(
+            "Límite de rondas alcanzado"
+        )

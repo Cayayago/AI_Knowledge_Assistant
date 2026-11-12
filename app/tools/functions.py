@@ -1,6 +1,11 @@
+
 from uuid import uuid4
 
-from app.tools.schemas import ConceptArgs, HoursArgs, TaskArgs
+from app.tools.schemas import (
+    ConceptArgs,
+    HoursArgs,
+    TaskArgs,
+)
 
 
 CONCEPTS = {
@@ -28,8 +33,11 @@ CONCEPTS = {
 TASKS: list[dict] = []
 
 
-def lookup_ai_concept(args: ConceptArgs) -> dict:
+def lookup_ai_concept(
+    args: ConceptArgs,
+) -> dict:
     key = args.concept.strip().lower()
+
     definition = CONCEPTS.get(key)
 
     return {
@@ -39,13 +47,21 @@ def lookup_ai_concept(args: ConceptArgs) -> dict:
     }
 
 
-def calculate_study_hours(args: HoursArgs) -> dict:
-    total = args.hours_per_day * args.days
+def calculate_study_hours(
+    args: HoursArgs,
+) -> dict:
+    total = (
+        args.hours_per_day * args.days
+    )
 
-    return {"total_hours": round(total, 2)}
+    return {
+        "total_hours": round(total, 2)
+    }
 
 
-def create_study_task(args: TaskArgs) -> dict:
+def create_study_task(
+    args: TaskArgs,
+) -> dict:
     item = {
         "id": str(uuid4()),
         "title": args.title,
@@ -54,4 +70,7 @@ def create_study_task(args: TaskArgs) -> dict:
 
     TASKS.append(item)
 
-    return {"created": True, "task": item}
+    return {
+        "created": True,
+        "task": item,
+    }
