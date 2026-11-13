@@ -1,5 +1,6 @@
 
 from pydantic import BaseModel, ConfigDict, Field
+from typing import Literal
 
 
 class StrictArgs(BaseModel):
@@ -36,4 +37,24 @@ class TaskArgs(StrictArgs):
     estimated_hours: float = Field(
         gt=0,
         le=40,
+    )
+
+class EffortArgs(StrictArgs):
+    difficulty: Literal["basico", "intermedio", "avanzado"] = Field(
+        description=(
+            "Nivel de dificultad de la actividad: "
+            "basico, intermedio o avanzado."
+        ),
+    )
+
+    topics: int = Field(
+        ge=1,
+        le=50,
+        description="Cantidad de temas a estudiar.",
+    )
+
+    weekly_hours: float = Field(
+        gt=0,
+        le=128,
+        description="Horas de estudio disponibles por semana.",
     )

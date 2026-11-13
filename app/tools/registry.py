@@ -8,12 +8,14 @@ from app.tools.functions import (
     lookup_ai_concept,
     calculate_study_hours,
     create_study_task,
+    estimate_learning_effort,
 )
 
 from app.tools.schemas import (
     ConceptArgs,
     HoursArgs,
     TaskArgs,
+    EffortArgs,
 )
 
 
@@ -42,6 +44,18 @@ REGISTRY = {
         (
             "Crea una tarea de estudio. "
             "Requiere confirmación explícita."
+        ),
+    ),
+    
+    "estimate_learning_effort": (
+        EffortArgs,
+        estimate_learning_effort,
+        False,
+        (
+            "Estima el esfuerzo para completar una actividad formativa: "
+            "horas totales, semanas necesarias y nivel de esfuerzo, "
+            "según la dificultad (basico, intermedio o avanzado), "
+            "la cantidad de temas y las horas disponibles por semana."
         ),
     ),
 }

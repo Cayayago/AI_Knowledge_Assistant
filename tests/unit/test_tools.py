@@ -17,6 +17,7 @@ def test_tools_exposed():
         "lookup_ai_concept",
         "calculate_study_hours",
         "create_study_task",
+        "estimate_learning_effort",
     }
 
 
